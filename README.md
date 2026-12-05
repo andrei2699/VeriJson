@@ -54,6 +54,38 @@ public class MyTests
 }
 ```
 
+## Supported inputs
+
+`Should()` is available on the JSON representation your test already has:
+
+```csharp
+// string
+"{\"id\": 1}".Should().BeEquivalentTo(expected);
+
+// JsonElement (JsonSerializer.Deserialize<JsonElement>, HttpResponseMessage payloads)
+element.Should().BeEquivalentTo(expected);
+
+// JsonDocument
+document.Should().BeEquivalentTo(expected);
+
+// JsonNode (JsonNode.Parse)
+node.Should().BeEquivalentTo(expected);
+
+// any .NET object, serialized with default System.Text.Json settings
+widget.Should().BeEquivalentTo(expected);
+
+// any .NET object with custom serializer settings (e.g. camelCase)
+var options = new JsonSerializerOptions
+{
+    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+};
+widget.Should(options).BeEquivalentTo(expected);
+```
+
+When given an object, VeriJson serializes it with `System.Text.Json` and asserts
+on the resulting JSON. Note that property naming follows the serializer options
+you pass (by default, C# property names are kept as-is).
+
 ## Options
 
 Assertions that support configuration take an options lambda:
