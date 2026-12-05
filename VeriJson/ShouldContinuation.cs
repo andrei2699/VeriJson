@@ -39,6 +39,100 @@ public sealed class ShouldContinuation
     public void BeNull() =>
         AssertKind(actual => actual == JsonValueKind.Null, "null", "Expected null but got");
 
+    public void BeTrue() =>
+        AssertKind(actual => actual == JsonValueKind.True, "true", "Expected true but got");
+
+    public void BeFalse() =>
+        AssertKind(actual => actual == JsonValueKind.False, "false", "Expected false but got");
+
+    public void BeEmpty()
+    {
+        using var document = JsonDocument.Parse(_actual);
+        var root = document.RootElement;
+
+        var issue = root.ValueKind switch
+        {
+            JsonValueKind.String when root.GetString()!.Length != 0 => JsonAssertionIssue.FromIssue(
+                $"Expected an empty string but got one of length {root.GetString()!.Length}"
+            ),
+            JsonValueKind.Array when root.GetArrayLength() != 0 => JsonAssertionIssue.FromIssue(
+                $"Expected an empty array but got one with {root.GetArrayLength()} elements"
+            ),
+            JsonValueKind.Object when root.EnumerateObject().Any() => JsonAssertionIssue.FromIssue(
+                "Expected an empty object but got one with properties"
+            ),
+            JsonValueKind.String or JsonValueKind.Array or JsonValueKind.Object => null,
+            _ => JsonAssertionIssue.FromUnexpectedKind(root, "an empty string, array or object"),
+        };
+
+        if (issue is not null)
+        {
+            Fail(issue);
+        }
+    }
+
+    public void BeNullOrEmpty()
+    {
+        using var document = JsonDocument.Parse(_actual);
+        var root = document.RootElement;
+
+        var isNullOrEmpty = root.ValueKind switch
+        {
+            JsonValueKind.Null => true,
+            JsonValueKind.String => root.GetString()!.Length == 0,
+            JsonValueKind.Array => root.GetArrayLength() == 0,
+            JsonValueKind.Object => !root.EnumerateObject().Any(),
+            _ => false,
+        };
+
+        if (!isNullOrEmpty)
+        {
+            Fail(
+                JsonAssertionIssue.FromUnexpectedKind(
+                    root,
+                    "null or an empty string, array or object"
+                )
+            );
+        }
+    }
+
+    public void BeGreaterThan(double boundary) =>
+        CompareNumber(boundary, (value, limit) => value > limit, "greater than");
+
+    public void BeGreaterThanOrEqualTo(double boundary) =>
+        CompareNumber(boundary, (value, limit) => value >= limit, "greater than or equal to");
+
+    public void BeLessThan(double boundary) =>
+        CompareNumber(boundary, (value, limit) => value < limit, "less than");
+
+    public void BeLessThanOrEqualTo(double boundary) =>
+        CompareNumber(boundary, (value, limit) => value <= limit, "less than or equal to");
+
+    private void CompareNumber(
+        double boundary,
+        Func<double, double, bool> comparison,
+        string description
+    )
+    {
+        using var document = JsonDocument.Parse(_actual);
+        var root = document.RootElement;
+
+        if (root.ValueKind != JsonValueKind.Number)
+        {
+            Fail(JsonAssertionIssue.FromUnexpectedKind(root, "a number"));
+        }
+
+        var value = root.GetDouble();
+        if (!comparison(value, boundary))
+        {
+            Fail(
+                JsonAssertionIssue.FromIssue(
+                    $"Expected a number {description} {boundary} but got {value}"
+                )
+            );
+        }
+    }
+
     public void NotBeNull()
     {
         using var document = JsonDocument.Parse(_actual);

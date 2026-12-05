@@ -109,15 +109,20 @@ you pass (by default, C# property names are kept as-is).
 | `BeEquivalentTo(expected)` | Deep structural equality; the expected JSON is a subset of the actual |
 | `BeObject()` / `BeArray()` / `BeString()` / `BeNumber()` / `BeBoolean()` | Assert the root value kind |
 | `BeNull()` / `NotBeNull()` | Assert the root is / is not `null` |
+| `BeTrue()` / `BeFalse()` | Assert the root is the JSON boolean `true` / `false` |
+| `BeEmpty()` / `BeNullOrEmpty()` | Assert the root string, array or object is empty (or `null`) |
 | `HaveCount(n)` | Assert the root array has exactly `n` elements |
 | `HaveProperty(key)` | Assert the root object contains `key` |
 | `HaveValueAtPath(path, expected)` | Assert the value at `$.data.items[2].name` matches `expected` |
+| `BeGreaterThan(n)` / `BeGreaterThanOrEqualTo(n)` / `BeLessThan(n)` / `BeLessThanOrEqualTo(n)` | Assert the root number satisfies the comparison |
 
 ```csharp
 "[1, 2, 3]".Should().HaveCount(3);
 "{\"name\": \"Widget\"}".Should().HaveProperty("name");
 "{\"data\": {\"items\": [1, 2, 3]}}".Should().HaveValueAtPath("$.data.items[2]", "3");
-"true".Should().BeBoolean();
+"true".Should().BeTrue();
+"5".Should().BeGreaterThan(4);
+"[]".Should().BeEmpty();
 ```
 
 Every assertion is also available negated through `Not`:
