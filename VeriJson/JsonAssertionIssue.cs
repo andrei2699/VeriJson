@@ -48,4 +48,20 @@ public sealed record JsonAssertionIssue
     {
         return new JsonAssertionIssue($"key '{key}' was not found", objectPath);
     }
+
+    public static JsonAssertionIssue FromExtraKey(string key, string objectPath)
+    {
+        return new JsonAssertionIssue($"extra key '{key}' was not expected", objectPath);
+    }
+
+    public static JsonAssertionIssue FromMissingArrayElement(
+        JsonElement expectedElement,
+        string path
+    )
+    {
+        return new JsonAssertionIssue(
+            $"Expected element {expectedElement.GetRawText()} ({expectedElement.ValueKind}) was not found in the array in any order",
+            path
+        );
+    }
 }
