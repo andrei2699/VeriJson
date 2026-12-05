@@ -64,4 +64,24 @@ public sealed record JsonAssertionIssue
             path
         );
     }
+
+    public static JsonAssertionIssue FromUnexpectedKind(
+        JsonElement actual,
+        string expectedDescription,
+        string? messagePrefix = null
+    )
+    {
+        var prefix = messagePrefix ?? $"Expected {expectedDescription} but got";
+        return new JsonAssertionIssue($"{prefix} {FormatValue(actual)} ({actual.ValueKind})", "$");
+    }
+
+    public static JsonAssertionIssue FromUnresolvedPath(string path)
+    {
+        return new JsonAssertionIssue($"No value found at path '{path}'", "$");
+    }
+
+    public static JsonAssertionIssue FromIssue(string issue)
+    {
+        return new JsonAssertionIssue(issue, "$");
+    }
 }
