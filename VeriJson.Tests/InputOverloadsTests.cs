@@ -42,7 +42,7 @@ public class InputOverloadsTests
         );
 
         Assert.Contains(
-            "Expected Widget (String) but got Gadget (String) at $.name",
+            "Expected \"Widget\" (String) but got \"Gadget\" (String) at $.name",
             exception.Message
         );
     }

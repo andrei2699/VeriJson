@@ -4,12 +4,22 @@ namespace VeriJson;
 
 internal static class JsonAssertor
 {
-    internal static void Assert(string actual, string expected, JsonEquivalenceOptions options)
+    internal static void Assert(
+        string actual,
+        string expected,
+        JsonEquivalenceOptions options,
+        string rootPath = "$"
+    )
     {
         using var actualDocument = JsonDocument.Parse(actual);
         using var expectedDocument = JsonDocument.Parse(expected);
 
-        var issues = Assert(actualDocument.RootElement, expectedDocument.RootElement, "$", options)
+        var issues = Assert(
+                actualDocument.RootElement,
+                expectedDocument.RootElement,
+                rootPath,
+                options
+            )
             .ToList();
         if (issues.Count != 0)
         {
@@ -90,7 +100,10 @@ internal static class JsonAssertor
             }
             else
             {
-                yield return JsonAssertionIssue.FromMissingKey(expectedProperty.Name, path);
+                yield return JsonAssertionIssue.FromMissingKey(
+                    expectedProperty.Name,
+                    PropertyPath(path, expectedProperty.Name)
+                );
             }
         }
 
@@ -101,7 +114,10 @@ internal static class JsonAssertor
             {
                 if (!expectedProperties.ContainsKey(actualProperty.Name))
                 {
-                    yield return JsonAssertionIssue.FromExtraKey(actualProperty.Name, path);
+                    yield return JsonAssertionIssue.FromExtraKey(
+                        actualProperty.Name,
+                        PropertyPath(path, actualProperty.Name)
+                    );
                 }
             }
         }

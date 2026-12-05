@@ -51,7 +51,7 @@ public class AdditionalAssertionsTests
                 "\"2\"".Should().BeNumber()
             );
 
-            Assert.Equal("Expected a number but got 2 (String)", exception.Message);
+            Assert.Equal("Expected a number but got \"2\" (String)", exception.Message);
         }
 
         [Fact]
@@ -197,7 +197,10 @@ public class AdditionalAssertionsTests
                 "{\"data\": {\"name\": \"x\"}}".Should().HaveValueAtPath("$.data.name", "\"y\"")
             );
 
-            Assert.Equal("Expected y (String) but got x (String)", exception.Message);
+            Assert.Equal(
+                "Expected \"y\" (String) but got \"x\" (String) at $.data.name",
+                exception.Message
+            );
         }
 
         [Fact]
