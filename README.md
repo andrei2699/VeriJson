@@ -53,3 +53,43 @@ public class MyTests
     }
 }
 ```
+
+## Options
+
+Assertions that support configuration take an options lambda:
+
+```csharp
+json.Should().BeEquivalentTo(expected, options => options
+    .WithStrictNumericNotation());
+```
+
+### Numeric comparison
+
+By default, numbers are compared by numeric value as `double`, so different notations of the same number are equivalent:
+
+```csharp
+"{\"key\": 2}".Should().BeEquivalentTo("{\"key\": 2.0}");    // equivalent
+"{\"key\": 1e3}".Should().BeEquivalentTo("{\"key\": 1000}"); // equivalent
+```
+
+This matches other JSON assertion libraries such as JSONAssert and FluentAssertions. Note that two distinct values with more than 15-16 significant digits truncate to the same `double` and compare equal.
+
+#### `WithStrictNumericNotation()`
+
+Numbers must match their literal representation, so `2`, `2.0` and `2.00` are all different values. Useful to catch serializer type drift (e.g. a `double` property serialized as `2.0` where an int-shaped `2` was expected):
+
+```csharp
+"{\"key\": 2}".Should().BeEquivalentTo(
+    "{\"key\": 2.0}",
+    options => options.WithStrictNumericNotation()); // throws
+```
+
+#### `WithNumericTolerance(double)`
+
+Numbers are compared as `double` with a tolerance, so values within the configured distance are equivalent — including floating-point noise:
+
+```csharp
+"{\"key\": 0.3}".Should().BeEquivalentTo(
+    "{\"key\": 0.30000000000000004}",
+    options => options.WithNumericTolerance(0.001)); // equivalent
+```

@@ -1,4 +1,4 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Text.Json;
 
 namespace VeriJson;
 
@@ -13,37 +13,39 @@ public sealed record JsonAssertionIssue
         Path = path;
     }
 
-    public static JsonAssertionIssue FromDifferentValues(JsonNode? actual, JsonNode? expected)
-    {
-        return new JsonAssertionIssue(
-            $"Expected {expected} ({expected?.GetValueKind()}) but got {actual} ({actual?.GetValueKind()})",
-            GetPath(actual, expected)
-        );
-    }
-
-    private static string GetPath(JsonNode? actual, JsonNode? expected)
-    {
-        if (expected is not null)
-        {
-            return expected.GetPath();
-        }
-
-        return actual is not null ? actual.GetPath() : "";
-    }
-
-    public static JsonAssertionIssue FromDifferentArrayLengths(
-        JsonArray actualArray,
-        JsonArray expectedArray
+    public static JsonAssertionIssue FromDifferentValues(
+        JsonElement actual,
+        JsonElement expected,
+        string path
     )
     {
         return new JsonAssertionIssue(
-            $"Expected array of length {expectedArray.Count} but got {actualArray.Count}",
-            expectedArray.GetPath()
+            $"Expected {FormatValue(expected)} ({expected.ValueKind}) but got {FormatValue(actual)} ({actual.ValueKind})",
+            path
         );
     }
 
-    public static JsonAssertionIssue FromMissingKey(string key, JsonObject expectedObject)
+    private static string FormatValue(JsonElement value)
     {
-        return new JsonAssertionIssue($"key '{key}' was not found", expectedObject.GetPath());
+        return value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? ""
+            : value.GetRawText();
+    }
+
+    public static JsonAssertionIssue FromDifferentArrayLengths(
+        int expectedLength,
+        int actualLength,
+        string path
+    )
+    {
+        return new JsonAssertionIssue(
+            $"Expected array of length {expectedLength} but got {actualLength}",
+            path
+        );
+    }
+
+    public static JsonAssertionIssue FromMissingKey(string key, string objectPath)
+    {
+        return new JsonAssertionIssue($"key '{key}' was not found", objectPath);
     }
 }

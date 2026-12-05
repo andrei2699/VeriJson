@@ -1,149 +1,148 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Text.Json;
 
 namespace VeriJson;
 
 internal static class JsonAssertor
 {
-    internal static void Assert(string actual, string expected)
+    internal static void Assert(string actual, string expected, JsonEquivalenceOptions options)
     {
-        var actualNode = JsonNode.Parse(actual);
-        var expectedNode = JsonNode.Parse(expected);
+        using var actualDocument = JsonDocument.Parse(actual);
+        using var expectedDocument = JsonDocument.Parse(expected);
 
-        if (actualNode == null && expectedNode == null)
+        var issues = Assert(actualDocument.RootElement, expectedDocument.RootElement, "$", options)
+            .ToList();
+        if (issues.Count != 0)
         {
-            return;
-        }
-
-        var jsonAssertionIssues = Assert(actualNode, expectedNode).ToList();
-        if (jsonAssertionIssues.Count != 0)
-        {
-            throw new JsonAssertionException(jsonAssertionIssues);
+            throw new JsonAssertionException(issues);
         }
     }
 
-    private static IEnumerable<JsonAssertionIssue> Assert(JsonNode? actual, JsonNode? expected)
+    private static IEnumerable<JsonAssertionIssue> Assert(
+        JsonElement actual,
+        JsonElement expected,
+        string path,
+        JsonEquivalenceOptions options
+    )
     {
-        switch (actual)
+        if (actual.ValueKind != expected.ValueKind)
         {
-            case null when expected == null:
-                yield break;
-            case null:
-                yield return JsonAssertionIssue.FromDifferentValues(actual, expected);
-                yield break;
-        }
-
-        if (expected == null)
-        {
-            yield return JsonAssertionIssue.FromDifferentValues(actual, expected);
+            yield return JsonAssertionIssue.FromDifferentValues(actual, expected, path);
             yield break;
         }
 
-        if (expected.GetValueKind() != actual.GetValueKind())
+        switch (actual.ValueKind)
         {
-            yield return JsonAssertionIssue.FromDifferentValues(actual, expected);
-            yield break;
-        }
-
-        switch (actual)
-        {
-            case JsonArray actualArray when expected is JsonArray expectedArray:
-                foreach (var jsonAssertionIssue in AssertArrayElements(actualArray, expectedArray))
+            case JsonValueKind.Object:
+                foreach (var issue in AssertObjectElements(actual, expected, path, options))
                 {
-                    yield return jsonAssertionIssue;
+                    yield return issue;
                 }
 
                 break;
-            case JsonObject actualObject when expected is JsonObject expectedObject:
-                foreach (
-                    var jsonAssertionIssue1 in AssertObjectElements(actualObject, expectedObject)
-                )
+            case JsonValueKind.Array:
+                foreach (var issue in AssertArrayElements(actual, expected, path, options))
                 {
-                    yield return jsonAssertionIssue1;
+                    yield return issue;
                 }
 
                 break;
-            case JsonValue actualValue when expected is JsonValue expectedValue:
+            case JsonValueKind.String:
+                if (actual.GetString() != expected.GetString())
                 {
-                    if (!CompareJsonValues(actualValue, expectedValue))
-                    {
-                        yield return JsonAssertionIssue.FromDifferentValues(actual, expected);
-                    }
+                    yield return JsonAssertionIssue.FromDifferentValues(actual, expected, path);
                 }
+
+                break;
+            case JsonValueKind.Number:
+                if (!EqualsNumber(actual, expected, options))
+                {
+                    yield return JsonAssertionIssue.FromDifferentValues(actual, expected, path);
+                }
+
                 break;
         }
     }
 
     private static IEnumerable<JsonAssertionIssue> AssertObjectElements(
-        JsonObject actualObject,
-        JsonObject expectedObject
+        JsonElement actualObject,
+        JsonElement expectedObject,
+        string path,
+        JsonEquivalenceOptions options
     )
     {
-        foreach (var (key, value) in expectedObject)
+        var actualProperties = actualObject
+            .EnumerateObject()
+            .ToDictionary(property => property.Name, property => property.Value);
+
+        foreach (var expectedProperty in expectedObject.EnumerateObject())
         {
-            if (actualObject.TryGetPropertyValue(key, out var actualValue))
+            if (actualProperties.TryGetValue(expectedProperty.Name, out var actualValue))
             {
-                foreach (var issue in Assert(actualValue, value))
+                foreach (
+                    var issue in Assert(
+                        actualValue,
+                        expectedProperty.Value,
+                        PropertyPath(path, expectedProperty.Name),
+                        options
+                    )
+                )
                 {
                     yield return issue;
                 }
             }
             else
             {
-                yield return JsonAssertionIssue.FromMissingKey(key, expectedObject);
+                yield return JsonAssertionIssue.FromMissingKey(expectedProperty.Name, path);
             }
         }
     }
 
     private static IEnumerable<JsonAssertionIssue> AssertArrayElements(
-        JsonArray actualArray,
-        JsonArray expectedArray
+        JsonElement actualArray,
+        JsonElement expectedArray,
+        string path,
+        JsonEquivalenceOptions options
     )
     {
-        if (actualArray.Count != expectedArray.Count)
+        var actualCount = actualArray.GetArrayLength();
+        var expectedCount = expectedArray.GetArrayLength();
+
+        if (actualCount != expectedCount)
         {
-            yield return JsonAssertionIssue.FromDifferentArrayLengths(actualArray, expectedArray);
+            yield return JsonAssertionIssue.FromDifferentArrayLengths(
+                expectedCount,
+                actualCount,
+                path
+            );
         }
 
-        for (var i = 0; i < actualArray.Count; i++)
+        var commonCount = Math.Min(actualCount, expectedCount);
+        for (var i = 0; i < commonCount; i++)
         {
-            foreach (var issue in Assert(actualArray[i], expectedArray[i]))
+            foreach (var issue in Assert(actualArray[i], expectedArray[i], $"{path}[{i}]", options))
             {
                 yield return issue;
             }
         }
     }
 
-    private static bool CompareJsonValues(JsonValue actual, JsonValue expectedValue)
+    private static bool EqualsNumber(
+        JsonElement actual,
+        JsonElement expected,
+        JsonEquivalenceOptions options
+    )
     {
-        if (
-            actual.TryGetValue(out string? actualString)
-            && expectedValue.TryGetValue(out string? expectedString)
-        )
+        return options.NumericComparison switch
         {
-            return actualString == expectedString;
-        }
+            NumericComparisonMode.StrictNotation => actual.GetRawText() == expected.GetRawText(),
+            NumericComparisonMode.Tolerance => Math.Abs(actual.GetDouble() - expected.GetDouble())
+                <= options.NumericTolerance,
+            _ => actual.GetDouble().Equals(expected.GetDouble()),
+        };
+    }
 
-        if (actual.TryGetValue(out int actualInt) && expectedValue.TryGetValue(out int expectedInt))
-        {
-            return actualInt == expectedInt;
-        }
-
-        if (
-            actual.TryGetValue(out double actualDouble)
-            && expectedValue.TryGetValue(out double expectedDouble)
-        )
-        {
-            return Math.Abs(actualDouble - expectedDouble) < double.Epsilon;
-        }
-
-        if (
-            actual.TryGetValue(out bool actualBool)
-            && expectedValue.TryGetValue(out bool expectedBool)
-        )
-        {
-            return actualBool == expectedBool;
-        }
-
-        return false;
+    private static string PropertyPath(string path, string propertyName)
+    {
+        return path == "$" ? $"$.{propertyName}" : $"{path}.{propertyName}";
     }
 }
