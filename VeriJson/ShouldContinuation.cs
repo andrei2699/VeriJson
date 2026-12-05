@@ -1,4 +1,6 @@
-﻿namespace VeriJson;
+﻿using System.Text.Json;
+
+namespace VeriJson;
 
 public sealed class ShouldContinuation
 {
@@ -11,6 +13,13 @@ public sealed class ShouldContinuation
 
     public void BeEquivalentTo(string expected)
     {
-        JsonAssertor.Assert(_actual, expected);
+        BeEquivalentTo(expected, _ => { });
+    }
+
+    public void BeEquivalentTo(string expected, Action<JsonEquivalenceOptions> configure)
+    {
+        var options = new JsonEquivalenceOptions();
+        configure(options);
+        JsonAssertor.Assert(_actual, expected, options);
     }
 }
