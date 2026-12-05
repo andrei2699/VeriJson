@@ -125,3 +125,47 @@ Numbers are compared as `double` with a tolerance, so values within the configur
     "{\"key\": 0.30000000000000004}",
     options => options.WithNumericTolerance(0.001)); // equivalent
 ```
+
+### Extra properties
+
+By default, properties present in the actual JSON but absent from the expected JSON are ignored, so the expected JSON describes the subset you care about.
+
+#### `DisallowingExtraProperties()`
+
+Fails when the actual JSON contains properties the expected JSON does not have — useful to catch unexpected API additions:
+
+```csharp
+"{\"name\": \"x\", \"extra\": 1}".Should().BeEquivalentTo(
+    "{\"name\": \"x\"}",
+    options => options.DisallowingExtraProperties()); // throws: extra key 'extra' was not expected
+```
+
+### Key case
+
+Property names are matched case-sensitively by default.
+
+#### `IgnoringKeyCase()`
+
+Property names are matched case-insensitively, so `{"Name": "x"}` is equivalent to `{"name": "x"}` — useful when different layers of a system disagree on naming conventions:
+
+```csharp
+"{\"Name\": \"x\", \"Id\": 1}".Should().BeEquivalentTo(
+    "{\"name\": \"x\", \"id\": 1}",
+    options => options.IgnoringKeyCase()); // equivalent
+```
+
+### Array order
+
+Array elements are compared positionally by default.
+
+#### `IgnoringArrayOrder()`
+
+Array elements may appear in any order, so `[3, 1, 2]` is equivalent to `[1, 2, 3]` — useful when the API does not guarantee ordering:
+
+```csharp
+"[3, 1, 2]".Should().BeEquivalentTo(
+    "[1, 2, 3]",
+    options => options.IgnoringArrayOrder()); // equivalent
+```
+
+Unordered comparison is multiset-based: duplicates must match one-to-one, so `[2, 1, 2]` is not equivalent to `[2, 2, 2]`.
