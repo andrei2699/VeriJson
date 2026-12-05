@@ -90,7 +90,7 @@ public sealed class ShouldContinuation
             Fail(JsonAssertionIssue.FromUnresolvedPath(path));
         }
 
-        JsonAssertor.Assert(actual.GetRawText(), expected, new JsonEquivalenceOptions());
+        JsonAssertor.Assert(actual.GetRawText(), expected, new JsonEquivalenceOptions(), path);
     }
 
     private void AssertKind(

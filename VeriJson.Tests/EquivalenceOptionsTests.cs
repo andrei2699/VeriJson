@@ -21,7 +21,7 @@ public class EquivalenceOptionsTests
                     )
             );
 
-            Assert.Equal("extra key 'extra' was not expected", exception.Message);
+            Assert.Equal("extra key 'extra' was not expected at $.extra", exception.Message);
         }
 
         [Fact]
@@ -35,7 +35,7 @@ public class EquivalenceOptionsTests
                     )
             );
 
-            Assert.Equal("extra key 'extra' was not expected at $.data", exception.Message);
+            Assert.Equal("extra key 'extra' was not expected at $.data.extra", exception.Message);
         }
 
         [Fact]
@@ -88,7 +88,7 @@ public class EquivalenceOptionsTests
                     .BeEquivalentTo("{\"name\": \"y\"}", options => options.IgnoringKeyCase())
             );
 
-            Assert.Contains("Expected y (String) but got x (String)", exception.Message);
+            Assert.Contains("Expected \"y\" (String) but got \"x\" (String)", exception.Message);
         }
     }
 

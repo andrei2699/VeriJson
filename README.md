@@ -37,21 +37,37 @@ JSON string or JsonElement.
 ### Basic Usage
 
 ```csharp
+using Xunit;
 using VeriJson;
-using System.Text.Json;
 
 public class MyTests
 {
-    
     [Fact]
-    public void SimpleJsonObject_Should_PassAssertions()
+    public void GetWidget_ReturnsExpectedJson()
     {
         string json = @"{""name"":""Widget"", ""id"":123, ""active"":true}";
-        string json2 = @"{""name"":""Widget"", ""active"":true, ""id"":123}";
 
-        json.Should().BeEquivalentTo(json2)
+        json.Should().BeEquivalentTo(@"{""name"":""Widget"", ""id"":123, ""active"":true}");
     }
 }
+```
+
+The expected JSON describes the subset you care about: properties present in the actual JSON but absent from the
+expected JSON are ignored, and property order never matters. Extra strictness is one option away (see
+[Options](#options)).
+
+### Failure messages
+
+When an assertion fails, `JsonAssertionException` lists every discrepancy with its JSON path:
+
+```csharp
+"{\"key\": true, \"boolean-key\": false}".Should()
+    .BeEquivalentTo("{\"key\": \"value\", \"boolean-key\": true}");
+```
+
+```
+Expected "value" (String) but got true (True) at $.key
+Expected true (True) but got false (False) at $.boolean-key
 ```
 
 ## Supported inputs
@@ -85,6 +101,24 @@ widget.Should(options).BeEquivalentTo(expected);
 When given an object, VeriJson serializes it with `System.Text.Json` and asserts
 on the resulting JSON. Note that property naming follows the serializer options
 you pass (by default, C# property names are kept as-is).
+
+## Assertions
+
+| Assertion | Description |
+|---|---|
+| `BeEquivalentTo(expected)` | Deep structural equality; the expected JSON is a subset of the actual |
+| `BeObject()` / `BeArray()` / `BeString()` / `BeNumber()` / `BeBoolean()` | Assert the root value kind |
+| `BeNull()` / `NotBeNull()` | Assert the root is / is not `null` |
+| `HaveCount(n)` | Assert the root array has exactly `n` elements |
+| `HaveProperty(key)` | Assert the root object contains `key` |
+| `HaveValueAtPath(path, expected)` | Assert the value at `$.data.items[2].name` matches `expected` |
+
+```csharp
+"[1, 2, 3]".Should().HaveCount(3);
+"{\"name\": \"Widget\"}".Should().HaveProperty("name");
+"{\"data\": {\"items\": [1, 2, 3]}}".Should().HaveValueAtPath("$.data.items[2]", "3");
+"true".Should().BeBoolean();
+```
 
 ## Options
 

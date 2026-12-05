@@ -11,7 +11,7 @@ public class ShouldBeEquivalentTests
             "{\"key\":true}".Should().BeEquivalentTo("{\"key\": \"value\"}")
         );
 
-        Assert.Equal("Expected value (String) but got true (True) at $.key", exception.Message);
+        Assert.Equal("Expected \"value\" (String) but got true (True) at $.key", exception.Message);
     }
 
     [Fact]
@@ -37,8 +37,8 @@ public class ShouldBeEquivalentTests
         );
 
         Assert.Equal(
-            "Expected value (String) but got true (True) at $.key\n"
-                + "key 'missing-key' was not found\n"
+            "Expected \"value\" (String) but got true (True) at $.key\n"
+                + "key 'missing-key' was not found at $.missing-key\n"
                 + "Expected true (True) but got false (False) at $.boolean-key",
             exception.Message
         );
@@ -70,7 +70,7 @@ public class ShouldBeEquivalentTests
         );
 
         Assert.Equal(
-            "Expected 2 (String) but got 2 (Number) at $.key.nested.key",
+            "Expected \"2\" (String) but got 2 (Number) at $.key.nested.key",
             exception.Message
         );
     }
@@ -112,7 +112,7 @@ public class ShouldBeEquivalentTests
             "{}".Should().BeEquivalentTo("{\"key\": \"value\"}")
         );
 
-        Assert.Equal("key 'key' was not found", exception.Message);
+        Assert.Equal("key 'key' was not found at $.key", exception.Message);
     }
 
     [Fact]

@@ -28,7 +28,7 @@ public sealed record JsonAssertionIssue
     private static string FormatValue(JsonElement value)
     {
         return value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? ""
+            ? $"\"{value.GetString()}\""
             : value.GetRawText();
     }
 
@@ -44,14 +44,14 @@ public sealed record JsonAssertionIssue
         );
     }
 
-    public static JsonAssertionIssue FromMissingKey(string key, string objectPath)
+    public static JsonAssertionIssue FromMissingKey(string key, string path)
     {
-        return new JsonAssertionIssue($"key '{key}' was not found", objectPath);
+        return new JsonAssertionIssue($"key '{key}' was not found", path);
     }
 
-    public static JsonAssertionIssue FromExtraKey(string key, string objectPath)
+    public static JsonAssertionIssue FromExtraKey(string key, string path)
     {
-        return new JsonAssertionIssue($"extra key '{key}' was not expected", objectPath);
+        return new JsonAssertionIssue($"extra key '{key}' was not expected", path);
     }
 
     public static JsonAssertionIssue FromMissingArrayElement(
