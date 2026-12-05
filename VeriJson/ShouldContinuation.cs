@@ -11,6 +11,8 @@ public sealed class ShouldContinuation
         _actual = actual;
     }
 
+    public NotShouldContinuation Not => new(_actual);
+
     public void BeEquivalentTo(string expected)
     {
         BeEquivalentTo(expected, _ => { });
