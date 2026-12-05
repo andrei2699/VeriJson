@@ -19,12 +19,12 @@ public class ShouldBeEquivalentTests
     {
         var exception = Assert.Throws<JsonAssertionException>(() =>
             """
-            {
-            "key":true,
-            "ok-key": 2,
-            "boolean-key": false
-            }
-            """.Should().BeEquivalentTo(
+                {
+                "key":true,
+                "ok-key": 2,
+                "boolean-key": false
+                }
+                """.Should().BeEquivalentTo(
                 """
                 {
                    "key": "value",
@@ -49,14 +49,14 @@ public class ShouldBeEquivalentTests
     {
         var exception = Assert.Throws<JsonAssertionException>(() =>
             """
-            {
-               "key": {
-                   "nested": {
-                       "key": 2
+                {
+                   "key": {
+                       "nested": {
+                           "key": 2
+                       }
                    }
-               }
-            }
-            """.Should().BeEquivalentTo(
+                }
+                """.Should().BeEquivalentTo(
                 """
                 {
                    "key": {
