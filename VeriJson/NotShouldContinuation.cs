@@ -45,6 +45,82 @@ public sealed class NotShouldContinuation
 
     public void BeNull() => NotKind(JsonValueKind.Null, "null");
 
+    public void BeTrue() => NotKind(JsonValueKind.True, "true");
+
+    public void BeFalse() => NotKind(JsonValueKind.False, "false");
+
+    public void BeEmpty()
+    {
+        using var document = JsonDocument.Parse(_actual);
+        var root = document.RootElement;
+
+        var isEmpty = root.ValueKind switch
+        {
+            JsonValueKind.String => root.GetString()!.Length == 0,
+            JsonValueKind.Array => root.GetArrayLength() == 0,
+            JsonValueKind.Object => !root.EnumerateObject().Any(),
+            _ => false,
+        };
+
+        if (isEmpty)
+        {
+            Fail("Did not expect an empty string, array or object, but it was empty");
+        }
+    }
+
+    public void BeNullOrEmpty()
+    {
+        using var document = JsonDocument.Parse(_actual);
+        var root = document.RootElement;
+
+        var isNullOrEmpty = root.ValueKind switch
+        {
+            JsonValueKind.Null => true,
+            JsonValueKind.String => root.GetString()!.Length == 0,
+            JsonValueKind.Array => root.GetArrayLength() == 0,
+            JsonValueKind.Object => !root.EnumerateObject().Any(),
+            _ => false,
+        };
+
+        if (isNullOrEmpty)
+        {
+            Fail("Did not expect null or an empty string, array or object, but it was");
+        }
+    }
+
+    public void BeGreaterThan(double boundary) =>
+        NotCompareNumber(boundary, (value, limit) => value > limit, "greater than");
+
+    public void BeGreaterThanOrEqualTo(double boundary) =>
+        NotCompareNumber(boundary, (value, limit) => value >= limit, "greater than or equal to");
+
+    public void BeLessThan(double boundary) =>
+        NotCompareNumber(boundary, (value, limit) => value < limit, "less than");
+
+    public void BeLessThanOrEqualTo(double boundary) =>
+        NotCompareNumber(boundary, (value, limit) => value <= limit, "less than or equal to");
+
+    private void NotCompareNumber(
+        double boundary,
+        Func<double, double, bool> comparison,
+        string description
+    )
+    {
+        using var document = JsonDocument.Parse(_actual);
+        var root = document.RootElement;
+
+        if (root.ValueKind != JsonValueKind.Number)
+        {
+            return;
+        }
+
+        var value = root.GetDouble();
+        if (comparison(value, boundary))
+        {
+            Fail($"Did not expect a number {description} {boundary}, but got {value}");
+        }
+    }
+
     public void HaveCount(int expected)
     {
         using var document = JsonDocument.Parse(_actual);
@@ -95,7 +171,7 @@ public sealed class NotShouldContinuation
 
         if (document.RootElement.ValueKind == unexpectedKind)
         {
-            Fail($"Did not expect {description}, but got one");
+            Fail($"Did not expect {description}, but got it");
         }
     }
 

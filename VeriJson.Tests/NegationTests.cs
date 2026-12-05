@@ -56,7 +56,7 @@ public class NegationTests
         };
 
         var exception = Assert.Throws<JsonAssertionException>(assert);
-        Assert.Equal($"Did not expect {description}, but got one", exception.Message);
+        Assert.Equal($"Did not expect {description}, but got it", exception.Message);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class NegationTests
     {
         var exception = Assert.Throws<JsonAssertionException>(() => "null".Should().Not.BeNull());
 
-        Assert.Equal("Did not expect null, but got one", exception.Message);
+        Assert.Equal("Did not expect null, but got it", exception.Message);
     }
 
     [Fact]
