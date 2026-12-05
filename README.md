@@ -120,6 +120,15 @@ you pass (by default, C# property names are kept as-is).
 "true".Should().BeBoolean();
 ```
 
+Every assertion is also available negated through `Not`:
+
+```csharp
+"[1, 2]".Should().Not.HaveCount(3);
+"{\"key\": 1}".Should().Not.BeEquivalentTo("{\"key\": 2}");
+"{\"data\": {\"name\": \"x\"}}".Should().Not.HaveValueAtPath("$.data.name", "\"y\"");
+"1".Should().Not.BeString();
+```
+
 ## Options
 
 Assertions that support configuration take an options lambda:
